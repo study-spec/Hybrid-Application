@@ -1,7 +1,10 @@
 import { Stack, router } from 'expo-router';
 import { useRef, useState } from 'react';
+import { signInWithEmailAndPassword } from 'firebase/auth';
 import { PasswordVisibilityIcon } from '../src/components/password-visibility-icon';
-import { getLocalUser, isGmailAddress } from '../src/lib/local-auth';
+import { auth } from '../firebase.config';
+import { getFirebaseAuthErrorMessage } from '../src/lib/firebase-auth-error';
+import { isGmailAddress } from '../src/lib/local-auth';
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -13,13 +16,7 @@ import {
   View,
 } from 'react-native';
 
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '');
-
-type LoginResponse = {
-  message?: string;
-};
-
-export default function HomeScreen() {
+export default function LoginScreen() {
   const passwordInputRef = useRef<TextInput>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -40,61 +37,14 @@ export default function HomeScreen() {
       return;
     }
 
-    const loginEndpoint =
-      Platform.OS === 'web'
-        ? '/api/login'
-        : API_BASE_URL
-          ? `${API_BASE_URL}/api/login`
-          : null;
-
     setError('');
     setIsSubmitting(true);
 
     try {
-      if (!loginEndpoint) {
-        const localUser = await getLocalUser();
-
-        if (
-          !localUser ||
-          localUser.email !== normalizedEmail ||
-          localUser.password !== password
-        ) {
-          throw new Error('Email atau password salah.');
-        }
-
-        router.replace('/home');
-        return;
-      }
-
-      const response = await fetch(loginEndpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: normalizedEmail,
-          password,
-        }),
-      });
-
-      let responseBody: LoginResponse = {};
-      try {
-        responseBody = (await response.json()) as LoginResponse;
-      } catch {
-        // The API may return an empty body for an unsuccessful response.
-      }
-
-      if (!response.ok) {
-        throw new Error(responseBody.message ?? 'Login gagal. Periksa kembali data Anda.');
-      }
-
+      await signInWithEmailAndPassword(auth, normalizedEmail, password);
       router.replace('/home');
     } catch (requestError) {
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : 'Terjadi kesalahan saat login.',
-      );
+      setError(getFirebaseAuthErrorMessage(requestError, 'login'));
     } finally {
       setIsSubmitting(false);
     }

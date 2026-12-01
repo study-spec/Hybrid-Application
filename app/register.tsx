@@ -1,10 +1,12 @@
 import { Stack, router } from 'expo-router';
 import { useRef, useState } from 'react';
+import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { PasswordVisibilityIcon } from '../src/components/password-visibility-icon';
+import { auth } from '../firebase.config';
+import { getFirebaseAuthErrorMessage } from '../src/lib/firebase-auth-error';
 import {
   hasPasswordRequirements,
   isGmailAddress,
-  saveLocalUser,
 } from '../src/lib/local-auth';
 import {
   ActivityIndicator,
@@ -16,12 +18,6 @@ import {
   TextInput,
   View,
 } from 'react-native';
-
-const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL?.replace(/\/$/, '');
-
-type RegisterResponse = {
-  message?: string;
-};
 
 export default function RegisterScreen() {
   const usernameInputRef = useRef<TextInput>(null);
@@ -59,57 +55,19 @@ export default function RegisterScreen() {
       return;
     }
 
-    const registerEndpoint =
-      Platform.OS === 'web'
-        ? '/api/register'
-        : API_BASE_URL
-          ? `${API_BASE_URL}/api/register`
-          : null;
-
     setError('');
     setIsSubmitting(true);
 
     try {
-      if (!registerEndpoint) {
-        await saveLocalUser({
-          email: normalizedEmail,
-          username: normalizedUsername,
-          password,
-        });
-        router.replace('/home');
-        return;
-      }
-
-      const response = await fetch(registerEndpoint, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          email: normalizedEmail,
-          username: normalizedUsername,
-          password,
-        }),
-      });
-
-      let responseBody: RegisterResponse = {};
-      try {
-        responseBody = (await response.json()) as RegisterResponse;
-      } catch {
-        // The API may return an empty body for an unsuccessful response.
-      }
-
-      if (!response.ok) {
-        throw new Error(responseBody.message ?? 'Registrasi gagal.');
-      }
-
+      const { user } = await createUserWithEmailAndPassword(
+        auth,
+        normalizedEmail,
+        password,
+      );
+      await updateProfile(user, { displayName: normalizedUsername });
       router.replace('/home');
     } catch (requestError) {
-      setError(
-        requestError instanceof Error
-          ? requestError.message
-          : 'Terjadi kesalahan saat registrasi.',
-      );
+      setError(getFirebaseAuthErrorMessage(requestError, 'registrasi'));
     } finally {
       setIsSubmitting(false);
     }

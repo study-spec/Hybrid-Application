@@ -55,7 +55,7 @@ export default function RootLayout() {
   // Navbar bawah untuk berpindah antarhalaman utama aplikasi.
   return (
     <Tabs
-      initialRouteName="home"
+      initialRouteName="login"
       screenOptions={{
         headerShown: false,
         tabBarActiveTintColor: '#07866f',
