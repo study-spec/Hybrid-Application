@@ -4,6 +4,7 @@ import { Link } from "expo-router";
 import {
   View,
   Text,
+  TextInput,
   ScrollView,
   Pressable,
   Image,
@@ -269,6 +270,8 @@ const statusStyle = (status: FactStatus) => {
 };
 
 export default function EdukasiScreen() {
+    const [searchQuery, setSearchQuery] = useState("");
+
   const [selectedCategory, setSelectedCategory] =
     useState<Category>("Semua");
 
@@ -281,19 +284,39 @@ export default function EdukasiScreen() {
   const [showDoctor, setShowDoctor] = useState(false);
   const [showSolution, setShowSolution] = useState(false);
 
-  const filteredArticles =
-    selectedCategory === "Semua"
-      ? articles
-      : articles.filter(
-          (item) => item.category === selectedCategory
-        );
+  const query = searchQuery.trim().toLowerCase();
 
-  const filteredFacts =
-    selectedCategory === "Semua"
-      ? facts
-      : facts.filter(
-          (item) => item.category === selectedCategory
-        );
+  const filteredArticles = articles.filter((item) => {
+    const matchesCategory =
+      selectedCategory === "Semua" ||
+      item.category === selectedCategory;
+
+    const searchableText = [
+      item.title,
+      item.description,
+      item.category,
+      ...item.content,
+    ].join(" ").toLowerCase();
+
+    return matchesCategory && searchableText.includes(query);
+  });
+
+  const filteredFacts = facts.filter((item) => {
+    const matchesCategory =
+      selectedCategory === "Semua" ||
+      item.category === selectedCategory;
+
+    const searchableText = [
+      item.title,
+      item.summary,
+      item.explanation,
+      item.category,
+      ...item.impact,
+      ...item.solution,
+    ].join(" ").toLowerCase();
+
+    return matchesCategory && searchableText.includes(query);
+  });
 
   const openArticle = (article: Article) => {
     setSelectedArticle(article);
@@ -687,7 +710,7 @@ export default function EdukasiScreen() {
             <View className="w-12 h-12 bg-white rounded-2xl items-center justify-center">
               <Text className="text-2xl">📚</Text>
             </View>
-          </View>
+        </View>
 
           <Text className="text-gray-700 text-sm leading-6">
             Tingkatkan pengetahuan kesehatanmu. Temukan
@@ -697,11 +720,20 @@ export default function EdukasiScreen() {
 
           <View className="bg-white rounded-2xl px-4 py-3 flex-row items-center mt-5">
             <Text className="text-lg mr-3">🔎</Text>
-            <Text className="text-gray-400 text-sm flex-1">
-              Cari artikel atau informasi kesehatan
-            </Text>
+
+            <TextInput
+              value={searchQuery}
+              onChangeText={setSearchQuery}
+              placeholder="Cari artikel atau informasi kesehatan"
+              placeholderTextColor="#9CA3AF"
+              className="flex-1 text-sm text-gray-700 p-0 border-0 outline-none"
+              style={{ borderWidth: 0 }}
+              underlineColorAndroid="transparent"
+              returnKeyType="search"
+              clearButtonMode="while-editing"
+            />
+            </View>
           </View>
-        </View>
 
         {/* FACT OR HOAX HERO */}
         <View className="px-5 mt-6">
