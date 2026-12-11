@@ -1,135 +1,64 @@
-import "../global.css";
-import { Tabs } from 'expo-router';
-import { Text, View, type ColorValue } from 'react-native';
 
-function TabIcon({
-  icon,
-  label,
-  color,
-  focused,
-}: {
-  icon: string;
-  label: string;
-  color: ColorValue;
-  focused: boolean;
-}) {
-  return (
-    <View
-      style={{
-        width: '100%',
-        height: 76,
-        alignItems: 'center',
-        justifyContent: 'center',
-        borderRadius: 18,
-        backgroundColor: focused ? '#e5f4ed' : 'transparent',
-      }}
-    >
-      <Text style={{ color, fontSize: 18, lineHeight: 23, fontWeight: focused ? '700' : '500' }}>
-        {icon}
-      </Text>
-      <Text
-        numberOfLines={1}
-        style={{
-          color,
-          fontSize: 12,
-          fontWeight: focused ? '700' : '600',
-          marginTop: 2,
-        }}
-      >
-        {label}
-      </Text>
-      <View
-        style={{
-          width: 22,
-          height: 4,
-          borderRadius: 2,
-          marginTop: 3,
-          backgroundColor: focused ? '#07866f' : 'transparent',
-        }}
-      />
-    </View>
-  );
-}
+import "../global.css";
+import { Stack, router, useSegments } from "expo-router";
+import { useEffect, useState } from "react";
+import { ActivityIndicator, View } from "react-native";
+import { onAuthStateChanged } from "firebase/auth";
+import { auth } from "../config/firebase.config";
 
 export default function RootLayout() {
-  // Navbar bawah untuk berpindah antarhalaman utama aplikasi.
+  const [authReady, setAuthReady] = useState(false);
+  const [user, setUser] = useState(auth.currentUser);
+  const segments = useSegments();
+
+  // Memantau perubahan status login Firebase.
+  useEffect(() => {
+    const unsubscribe = onAuthStateChanged(auth, (currentUser) => {
+      setUser(currentUser);
+      setAuthReady(true);
+    });
+
+    return unsubscribe;
+  }, []);
+
+  // Mengatur akses halaman berdasarkan status login.
+  useEffect(() => {
+    if (!authReady) return;
+
+    const firstSegment = segments[0];
+    const isAuthScreen =
+      firstSegment === "login" ||
+      firstSegment === "register";
+
+    if (user && isAuthScreen) {
+      router.replace("/home");
+    } else if (!user && !isAuthScreen) {
+      router.replace("/login");
+    }
+  }, [user, segments, authReady]);
+
+  // Tunggu Firebase memeriksa sesi login.
+  if (!authReady) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          justifyContent: "center",
+          alignItems: "center",
+          backgroundColor: "#f7f8f3",
+        }}
+      >
+        <ActivityIndicator size="large" color="#07866f" />
+      </View>
+    );
+  }
+
   return (
-    <Tabs
-      initialRouteName="login"
-      screenOptions={{
-        headerShown: false,
-        tabBarActiveTintColor: '#07866f',
-        tabBarInactiveTintColor: '#93a39f',
-        tabBarShowLabel: false,
-        tabBarStyle: {
-          backgroundColor: '#ffffff',
-          borderTopWidth: 0,
-          borderRadius: 24,
-          marginHorizontal: 14,
-          marginBottom: 10,
-          paddingHorizontal: 8,
-          paddingTop: 6,
-          paddingBottom: 6,
-          elevation: 8,
-          shadowColor: '#172033',
-          shadowOffset: { width: 0, height: 4 },
-          shadowOpacity: 0.1,
-          shadowRadius: 12,
-        },
-        tabBarItemStyle: {
-          paddingHorizontal: 3,
-        },
-      }}
-    >
-      <Tabs.Screen
-        name="home"
-        options={{
-          title: 'Home',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon icon="⌂" label="Home" color={color} focused={focused} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="laporanudara"
-        options={{
-          title: 'Pantauan Udara',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon icon="◉" label="Udara" color={color} focused={focused} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="konsultasi"
-        options={{
-          title: 'Konsultasi',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon icon="+" label="Konsultasi" color={color} focused={focused} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="edukasi"
-        options={{
-          title: 'Edukasi',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon icon="▤" label="Edukasi" color={color} focused={focused} />
-          ),
-        }}
-      />
-      <Tabs.Screen
-        name="login"
-        options={{
-          title: 'Profil',
-          tabBarLabel: 'Profil',
-          tabBarIcon: ({ color, focused }) => (
-            <TabIcon icon="♟" label="Profil" color={color} focused={focused} />
-          ),
-        }}
-      />
-      <Tabs.Screen name="index" options={{ href: null }} />
-      <Tabs.Screen name="register" options={{ href: null }} />
-      <Tabs.Screen name="about" options={{ href: null }} />
-    </Tabs>
+    <Stack screenOptions={{ headerShown: false }}>
+      <Stack.Screen name="index" />
+      <Stack.Screen name="login" />
+      <Stack.Screen name="register" />
+      <Stack.Screen name="(tabs)" />
+    </Stack>
   );
 }

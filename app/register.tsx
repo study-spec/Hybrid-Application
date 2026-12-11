@@ -2,7 +2,7 @@ import { Stack, router } from 'expo-router';
 import { useRef, useState } from 'react';
 import { createUserWithEmailAndPassword, updateProfile } from 'firebase/auth';
 import { PasswordVisibilityIcon } from '../src/components/password-visibility-icon';
-import { auth } from '../firebase.config';
+import { auth } from '../config/firebase.config';
 import { getFirebaseAuthErrorMessage } from '../src/lib/firebase-auth-error';
 import {
   hasPasswordRequirements,
