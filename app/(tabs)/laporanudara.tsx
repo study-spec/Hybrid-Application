@@ -1,3 +1,4 @@
+
 import React, { useCallback, useEffect, useState } from 'react';
 import { Link } from 'expo-router';
 import {
@@ -22,6 +23,21 @@ type AirData = {
 type ChartPoint = {
   time: string;
   value: number;
+};
+
+const padNumber = (value: number) =>
+  String(value).padStart(2, '0');
+
+const getLocalDateKey = (date: Date) => {
+  return `${date.getFullYear()}-${padNumber(
+    date.getMonth() + 1
+  )}-${padNumber(date.getDate())}`;
+};
+
+const getLocalDateTimeKey = (date: Date) => {
+  return `${getLocalDateKey(date)}T${padNumber(
+    date.getHours()
+  )}:${padNumber(date.getMinutes())}`;
 };
 
 const getAirStatus = (aqi: number) => {
@@ -92,26 +108,45 @@ const getAirStatus = (aqi: number) => {
 
 const LaporanUdaraScreen = () => {
   const [periode, setPeriode] = useState('Hari ini');
+
   const [data, setData] = useState<AirData | null>(null);
+  const [coordinates, setCoordinates] = useState<{
+    latitude: number;
+    longitude: number;
+  } | null>(null);
+
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+
   const [chartData, setChartData] = useState<ChartPoint[]>([]);
   const [chartLoading, setChartLoading] = useState(false);
   const [chartError, setChartError] = useState('');
 
   const fetchChartData = useCallback(
-    async (latitude: number, longitude: number) => {
+    async (
+      latitude: number,
+      longitude: number,
+      selectedPeriod: string
+    ) => {
       try {
         setChartLoading(true);
         setChartError('');
+        setChartData([]);
+
+        const pastDays =
+          selectedPeriod === 'Hari ini'
+            ? 1
+            : selectedPeriod === '7 Hari'
+              ? 7
+              : 30;
 
         const url =
           `https://air-quality-api.open-meteo.com/v1/air-quality` +
           `?latitude=${latitude}` +
           `&longitude=${longitude}` +
           `&hourly=pm2_5` +
-          `&past_days=1` +
+          `&past_days=${pastDays}` +
           `&forecast_days=1` +
           `&timezone=auto`;
 
@@ -119,44 +154,125 @@ const LaporanUdaraScreen = () => {
 
         if (!response.ok) {
           const errorText = await response.text();
-          throw new Error(`API Error ${response.status}: ${errorText}`);
+          throw new Error(
+            `API Error ${response.status}: ${errorText}`
+          );
         }
 
         const result = await response.json();
-        const times: string[] = result.hourly?.time ?? [];
+
+        const times: string[] =
+          result.hourly?.time ?? [];
+
         const values: (number | null)[] =
           result.hourly?.pm2_5 ?? [];
 
+        if (times.length === 0 || values.length === 0) {
+          throw new Error('Data riwayat PM2.5 belum tersedia.');
+        }
+
         const now = new Date();
-        const points: ChartPoint[] = times
-          .map((time, index) => {
-            const value = values[index];
+        const today = getLocalDateKey(now);
+        const currentTime = getLocalDateTimeKey(now);
 
-            return {
-              time,
-              value: value ?? Number.NaN,
-            };
-          })
+        // Menyaring data yang valid
+        const rawPoints = times
+          .map((time, index) => ({
+            time,
+            value: values[index],
+          }))
           .filter((item) => {
-            const date = new Date(item.time);
-
             return (
-              Number.isFinite(item.value) &&
-              Number.isFinite(date.getTime()) &&
-              date <= now
+              item.value !== null &&
+              item.value !== undefined &&
+              Number.isFinite(item.value)
             );
           });
 
+        let points: ChartPoint[] = [];
+
+        if (selectedPeriod === 'Hari ini') {
+          points = rawPoints
+            .filter((item) => {
+              const dateKey = item.time.slice(0, 10);
+              const timeKey = item.time.slice(0, 16);
+
+              return (
+                dateKey === today &&
+                timeKey <= currentTime
+              );
+            })
+            .map((item) => ({
+              time: item.time,
+              value: Number(item.value),
+            }));
+        }
+
+        else {
+          const totalDays =
+            selectedPeriod === '7 Hari' ? 7 : 30;
+
+          const startDate = new Date(now);
+          startDate.setHours(0, 0, 0, 0);
+          startDate.setDate(
+            startDate.getDate() - (totalDays - 1)
+          );
+
+          const startKey = getLocalDateKey(startDate);
+
+          const dailyGroups: {
+            [date: string]: number[];
+          } = {};
+
+          rawPoints.forEach((item) => {
+            const dateKey = item.time.slice(0, 10);
+
+            if (
+              dateKey >= startKey &&
+              dateKey <= today
+            ) {
+              if (!dailyGroups[dateKey]) {
+                dailyGroups[dateKey] = [];
+              }
+
+              dailyGroups[dateKey].push(
+                Number(item.value)
+              );
+            }
+          });
+
+          points = Object.keys(dailyGroups)
+            .sort()
+            .map((date) => {
+              const dailyValues = dailyGroups[date];
+
+              const average =
+                dailyValues.reduce(
+                  (total, value) => total + value,
+                  0
+                ) / dailyValues.length;
+
+              return {
+                time: date,
+                value: average,
+              };
+            });
+        }
+
+        console.log('Chart Points:', points);
+
         if (points.length === 0) {
           throw new Error(
-            'API berhasil diakses, tetapi belum menyediakan data PM2.5 untuk lokasi ini.'
+            'Belum ada data PM2.5 untuk periode ini.'
           );
         }
 
         setChartData(points);
       } catch (error: unknown) {
         console.error('Chart Error:', error);
+
         setChartData([]);
+
         setChartError(
           error instanceof Error
             ? error.message
@@ -169,12 +285,10 @@ const LaporanUdaraScreen = () => {
     []
   );
 
-
   const fetchAirQuality = useCallback(async () => {
     try {
       setErrorMessage('');
 
-      // Meminta izin lokasi
       const permission =
         await Location.requestForegroundPermissionsAsync();
 
@@ -184,22 +298,25 @@ const LaporanUdaraScreen = () => {
         );
       }
 
-      // Mengambil koordinat perangkat
-      const position = await Location.getCurrentPositionAsync({
-        accuracy: Location.Accuracy.Balanced,
-      });
+      const position =
+        await Location.getCurrentPositionAsync({
+          accuracy: Location.Accuracy.Balanced,
+        });
 
       const latitude = position.coords.latitude;
       const longitude = position.coords.longitude;
 
-      // Mengambil nama lokasi
+      setCoordinates({ latitude, longitude });
+
+      // Nama lokasi
       let locationName = 'Lokasi saat ini';
 
       try {
-        const addresses = await Location.reverseGeocodeAsync({
-          latitude,
-          longitude,
-        });
+        const addresses =
+          await Location.reverseGeocodeAsync({
+            latitude,
+            longitude,
+          });
 
         if (addresses.length > 0) {
           const address = addresses[0];
@@ -214,7 +331,7 @@ const LaporanUdaraScreen = () => {
         console.log('Gagal mendapatkan nama lokasi:', error);
       }
 
-      // Mengambil data kualitas udara
+      // API kualitas udara
       const airUrl =
         `https://air-quality-api.open-meteo.com/v1/air-quality` +
         `?latitude=${latitude}` +
@@ -222,7 +339,7 @@ const LaporanUdaraScreen = () => {
         `&current=us_aqi,pm2_5,pm10` +
         `&timezone=auto`;
 
-      // Mengambil data cuaca
+      // API cuaca
       const weatherUrl =
         `https://api.open-meteo.com/v1/forecast` +
         `?latitude=${latitude}` +
@@ -230,10 +347,11 @@ const LaporanUdaraScreen = () => {
         `&current=temperature_2m,relative_humidity_2m` +
         `&timezone=auto`;
 
-      const [airResponse, weatherResponse] = await Promise.all([
-        fetch(airUrl),
-        fetch(weatherUrl),
-      ]);
+      const [airResponse, weatherResponse] =
+        await Promise.all([
+          fetch(airUrl),
+          fetch(weatherUrl),
+        ]);
 
       if (!airResponse.ok || !weatherResponse.ok) {
         throw new Error('Gagal mengambil data dari server.');
@@ -245,7 +363,10 @@ const LaporanUdaraScreen = () => {
       const aqi = airResult.current?.us_aqi;
       const pm25 = airResult.current?.pm2_5;
       const pm10 = airResult.current?.pm10;
-      const temperature = weatherResult.current?.temperature_2m;
+
+      const temperature =
+        weatherResult.current?.temperature_2m;
+
       const humidity =
         weatherResult.current?.relative_humidity_2m;
 
@@ -268,9 +389,10 @@ const LaporanUdaraScreen = () => {
         pm10: Number(pm10),
         suhu: Number(temperature),
         kelembaban: Number(humidity),
-        waktu: airResult.current.time || new Date().toISOString(),
+        waktu:
+          airResult.current.time ||
+          new Date().toISOString(),
       });
-      await fetchChartData(latitude, longitude);
     } catch (error: unknown) {
       console.error('Air Quality Error:', error);
 
@@ -280,7 +402,7 @@ const LaporanUdaraScreen = () => {
           : 'Terjadi kesalahan saat mengambil data kualitas udara.'
       );
     }
-  }, [fetchChartData]);
+  }, []);
 
   useEffect(() => {
     const loadData = async () => {
@@ -292,11 +414,29 @@ const LaporanUdaraScreen = () => {
     loadData();
   }, [fetchAirQuality]);
 
+  useEffect(() => {
+    if (!coordinates) return;
+
+    fetchChartData(
+      coordinates.latitude,
+      coordinates.longitude,
+      periode
+    );
+  }, [coordinates, periode, fetchChartData]);
+
+  // ==========================================
+  // REFRESH
+  // ==========================================
+
   const handleRefresh = async () => {
     setRefreshing(true);
     await fetchAirQuality();
     setRefreshing(false);
   };
+
+  // ==========================================
+  // KELOMPOK RENTAN
+  // ==========================================
 
   const kelompok = [
     {
@@ -325,6 +465,10 @@ const LaporanUdaraScreen = () => {
     },
   ];
 
+  // ==========================================
+  // TIPS PERLINDUNGAN
+  // ==========================================
+
   const tips = [
     'Gunakan masker yang sesuai saat berada di luar ruangan.',
     'Hindari aktivitas fisik berat saat kualitas udara buruk.',
@@ -333,7 +477,9 @@ const LaporanUdaraScreen = () => {
     'Segera kurangi paparan jika mengalami gangguan pernapasan.',
   ];
 
-  const airStatus = data ? getAirStatus(data.aqi) : null;
+  const airStatus = data
+    ? getAirStatus(data.aqi)
+    : null;
 
   const parameter = data
     ? [
@@ -360,6 +506,65 @@ const LaporanUdaraScreen = () => {
       ]
     : [];
 
+  // ==========================================
+  // RATA-RATA PM2.5
+  // ==========================================
+
+  const averagePM25 =
+    chartData.length > 0
+      ? chartData.reduce(
+          (total, item) => total + item.value,
+          0
+        ) / chartData.length
+      : 0;
+
+  // ==========================================
+  // LABEL GRAFIK
+  // ==========================================
+
+  const getChartLabel = (
+    time: string,
+    index: number
+  ) => {
+    if (periode === 'Hari ini') {
+      return index % 3 === 0
+        ? time.slice(11, 16)
+        : '';
+    }
+
+    const date = new Date(`${time}T12:00:00`);
+
+    if (periode === '7 Hari') {
+      return date.toLocaleDateString('id-ID', {
+        day: '2-digit',
+        month: 'short',
+      });
+    }
+
+    return index % 3 === 0
+      ? date.toLocaleDateString('id-ID', {
+          day: '2-digit',
+          month: 'short',
+        })
+      : '';
+  };
+
+  const showValueLabel = (index: number) => {
+    if (periode === 'Hari ini') {
+      return index % 3 === 0;
+    }
+
+    if (periode === '7 Hari') {
+      return true;
+    }
+
+    return index % 3 === 0;
+  };
+
+  // ==========================================
+  // TAMPILAN
+  // ==========================================
+
   return (
     <ScrollView
       className="flex-1 bg-[#F7F8F3]"
@@ -380,6 +585,7 @@ const LaporanUdaraScreen = () => {
           <View className="mt-4 flex-row items-center justify-between">
             <View className="flex-1 flex-row items-center">
               <Text className="text-base">📍</Text>
+
               <Text className="ml-2 text-sm font-medium text-gray-600">
                 {data?.lokasi || 'Mendeteksi lokasi...'}
               </Text>
@@ -401,6 +607,7 @@ const LaporanUdaraScreen = () => {
         {loading && (
           <View className="mb-6 items-center rounded-3xl bg-white p-8">
             <ActivityIndicator size="large" color="#287A48" />
+
             <Text className="mt-3 text-sm text-gray-500">
               Mengambil data kualitas udara...
             </Text>
@@ -432,9 +639,12 @@ const LaporanUdaraScreen = () => {
         {/* DATA KUALITAS UDARA */}
         {!loading && data && airStatus && (
           <>
+            {/* KUALITAS UDARA SAAT INI */}
             <View
               className="mb-7 rounded-3xl p-5"
-              style={{ backgroundColor: airStatus.background }}
+              style={{
+                backgroundColor: airStatus.background,
+              }}
             >
               <Text className="text-xs font-bold tracking-widest text-[#64836D]">
                 KUALITAS UDARA SAAT INI
@@ -509,7 +719,7 @@ const LaporanUdaraScreen = () => {
               </View>
             </View>
 
-            {/* RIWAYAT */}
+            {/* RIWAYAT KUALITAS UDARA */}
             <View className="mb-7">
               <Text className="text-lg font-bold text-[#26382E]">
                 Riwayat Kualitas Udara
@@ -519,30 +729,34 @@ const LaporanUdaraScreen = () => {
                 Perubahan konsentrasi PM2.5 berdasarkan waktu.
               </Text>
 
+              {/* PILIHAN PERIODE */}
               <View className="mt-4 flex-row rounded-xl bg-gray-100 p-1">
-                {['Hari ini', '7 Hari', '30 Hari'].map((item) => (
-                  <TouchableOpacity
-                    key={item}
-                    onPress={() => setPeriode(item)}
-                    className={`flex-1 items-center rounded-lg py-2 ${
-                      periode === item
-                        ? 'bg-[#287A48]'
-                        : 'bg-transparent'
-                    }`}
-                  >
-                    <Text
-                      className={`text-xs font-semibold ${
+                {['Hari ini', '7 Hari', '30 Hari'].map(
+                  (item) => (
+                    <TouchableOpacity
+                      key={item}
+                      onPress={() => setPeriode(item)}
+                      className={`flex-1 items-center rounded-lg py-2 ${
                         periode === item
-                          ? 'text-white'
-                          : 'text-gray-500'
+                          ? 'bg-[#287A48]'
+                          : 'bg-transparent'
                       }`}
                     >
-                      {item}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
+                      <Text
+                        className={`text-xs font-semibold ${
+                          periode === item
+                            ? 'text-white'
+                            : 'text-gray-500'
+                        }`}
+                      >
+                        {item}
+                      </Text>
+                    </TouchableOpacity>
+                  )
+                )}
               </View>
 
+              {/* GRAFIK */}
               <View className="mt-3 rounded-2xl bg-white p-4">
                 <Text className="font-bold text-[#26382E]">
                   Grafik PM2.5
@@ -555,6 +769,7 @@ const LaporanUdaraScreen = () => {
                 {chartLoading ? (
                   <View className="items-center py-10">
                     <ActivityIndicator color="#287A48" />
+
                     <Text className="mt-2 text-xs text-gray-400">
                       Memuat grafik...
                     </Text>
@@ -572,65 +787,70 @@ const LaporanUdaraScreen = () => {
                       >
                         {(() => {
                           const maxValue = Math.max(
-                            ...chartData.map((item) => item.value),
+                            ...chartData.map(
+                              (item) => item.value
+                            ),
                             1
                           );
 
-                          return chartData.map((item, index) => {
-                            const barHeight = Math.max(
-                              (item.value / maxValue) * 125,
-                              4
-                            );
-                            const hour = item.time.slice(11, 16);
+                          return chartData.map(
+                            (item, index) => {
+                              const barHeight = Math.max(
+                                (item.value / maxValue) * 125,
+                                4
+                              );
 
-                            return (
-                              <View
-                                key={`${item.time}-${index}`}
-                                className="mr-2 w-9 items-center"
-                              >
-                                <Text className="mb-2 text-[9px] text-gray-500">
-                                  {index % 3 === 0
-                                    ? item.value.toFixed(0)
-                                    : ''}
-                                </Text>
-
+                              return (
                                 <View
-                                  className="w-5 justify-end overflow-hidden rounded-t-md bg-[#EAF3EC]"
-                                  style={{ height: 130 }}
+                                  key={`${item.time}-${index}`}
+                                  className="mr-2 w-9 items-center"
                                 >
-                                  <View
-                                    className="w-full rounded-t-md bg-[#287A48]"
-                                    style={{ height: barHeight }}
-                                  />
-                                </View>
+                                  <Text className="mb-2 text-[9px] text-gray-500">
+                                    {showValueLabel(index)
+                                      ? item.value.toFixed(0)
+                                      : ''}
+                                  </Text>
 
-                                <Text className="mt-2 text-[9px] text-gray-400">
-                                  {index % 3 === 0 ? hour : ''}
-                                </Text>
-                              </View>
-                            );
-                          });
+                                  <View
+                                    className="w-5 justify-end overflow-hidden rounded-t-md bg-[#EAF3EC]"
+                                    style={{ height: 130 }}
+                                  >
+                                    <View
+                                      className="w-full rounded-t-md bg-[#287A48]"
+                                      style={{
+                                        height: barHeight,
+                                      }}
+                                    />
+                                  </View>
+
+                                  <Text className="mt-2 text-[9px] text-gray-400">
+                                    {getChartLabel(
+                                      item.time,
+                                      index
+                                    )}
+                                  </Text>
+                                </View>
+                              );
+                            }
+                          );
                         })()}
                       </ScrollView>
                     </View>
 
+                    {/* RATA-RATA */}
                     <View className="mt-4 rounded-xl bg-[#EAF3EC] p-3">
                       <Text className="text-xs text-[#496352]">
                         Rata-rata PM2.5:{' '}
                         <Text className="font-bold">
-                          {(
-                            chartData.reduce(
-                              (total, item) => total + item.value,
-                              0
-                            ) / chartData.length
-                          ).toFixed(1)}{' '}
-                          µg/m³
+                          {averagePM25.toFixed(1)} µg/m³
                         </Text>
                       </Text>
                     </View>
 
                     <Text className="mt-3 text-center text-[10px] text-gray-400">
-                      Data historis per jam dari Open-Meteo.
+                      {periode === 'Hari ini'
+                        ? 'Data historis per jam.'
+                        : 'Data merupakan rata-rata konsentrasi PM2.5 per hari.'}
                     </Text>
                   </>
                 ) : (
@@ -724,6 +944,7 @@ const LaporanUdaraScreen = () => {
               </View>
             </View>
 
+            {/* SUMBER DATA */}
             <Text className="text-center text-xs leading-5 text-gray-400">
               Data kualitas udara menggunakan Open-Meteo.
               Data merupakan estimasi model dan bukan pengukuran langsung
