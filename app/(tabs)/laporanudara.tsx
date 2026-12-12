@@ -6,7 +6,6 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Alert,
 } from 'react-native';
 import * as Location from 'expo-location';
 
@@ -18,6 +17,11 @@ type AirData = {
   suhu: number;
   kelembaban: number;
   waktu: string;
+};
+
+type ChartPoint = {
+  time: string;
+  value: number;
 };
 
 const getAirStatus = (aqi: number) => {
@@ -92,6 +96,79 @@ const LaporanUdaraScreen = () => {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
+  const [chartData, setChartData] = useState<ChartPoint[]>([]);
+  const [chartLoading, setChartLoading] = useState(false);
+  const [chartError, setChartError] = useState('');
+
+  const fetchChartData = useCallback(
+    async (latitude: number, longitude: number) => {
+      try {
+        setChartLoading(true);
+        setChartError('');
+
+        const url =
+          `https://air-quality-api.open-meteo.com/v1/air-quality` +
+          `?latitude=${latitude}` +
+          `&longitude=${longitude}` +
+          `&hourly=pm2_5` +
+          `&past_days=1` +
+          `&forecast_days=1` +
+          `&timezone=auto`;
+
+        const response = await fetch(url);
+
+        if (!response.ok) {
+          const errorText = await response.text();
+          throw new Error(`API Error ${response.status}: ${errorText}`);
+        }
+
+        const result = await response.json();
+        const times: string[] = result.hourly?.time ?? [];
+        const values: (number | null)[] =
+          result.hourly?.pm2_5 ?? [];
+
+        const now = new Date();
+        const points: ChartPoint[] = times
+          .map((time, index) => {
+            const value = values[index];
+
+            return {
+              time,
+              value: value ?? Number.NaN,
+            };
+          })
+          .filter((item) => {
+            const date = new Date(item.time);
+
+            return (
+              Number.isFinite(item.value) &&
+              Number.isFinite(date.getTime()) &&
+              date <= now
+            );
+          });
+
+        if (points.length === 0) {
+          throw new Error(
+            'API berhasil diakses, tetapi belum menyediakan data PM2.5 untuk lokasi ini.'
+          );
+        }
+
+        setChartData(points);
+      } catch (error: unknown) {
+        console.error('Chart Error:', error);
+        setChartData([]);
+        setChartError(
+          error instanceof Error
+            ? error.message
+            : 'Gagal memuat grafik PM2.5.'
+        );
+      } finally {
+        setChartLoading(false);
+      }
+    },
+    []
+  );
+
 
   const fetchAirQuality = useCallback(async () => {
     try {
@@ -193,15 +270,17 @@ const LaporanUdaraScreen = () => {
         kelembaban: Number(humidity),
         waktu: airResult.current.time || new Date().toISOString(),
       });
-    } catch (error: any) {
+      await fetchChartData(latitude, longitude);
+    } catch (error: unknown) {
       console.error('Air Quality Error:', error);
 
       setErrorMessage(
-        error.message ||
-          'Terjadi kesalahan saat mengambil data kualitas udara.'
+        error instanceof Error
+          ? error.message
+          : 'Terjadi kesalahan saat mengambil data kualitas udara.'
       );
     }
-  }, []);
+  }, [fetchChartData]);
 
   useEffect(() => {
     const loadData = async () => {
@@ -464,20 +543,101 @@ const LaporanUdaraScreen = () => {
                 ))}
               </View>
 
-              <View className="mt-3 items-center rounded-2xl border border-dashed border-gray-300 bg-white p-8">
-                <Text className="text-4xl">📊</Text>
-
-                <Text className="mt-3 font-semibold text-[#26382E]">
+              <View className="mt-3 rounded-2xl bg-white p-4">
+                <Text className="font-bold text-[#26382E]">
                   Grafik PM2.5
                 </Text>
 
-                <Text className="mt-1 text-center text-xs text-gray-400">
-                  Periode: {periode}
+                <Text className="mt-1 text-xs text-gray-400">
+                  Konsentrasi partikel PM2.5 (µg/m³)
                 </Text>
 
-                <Text className="mt-2 text-center text-xs text-gray-400">
-                  Grafik riwayat akan dikembangkan pada tahap berikutnya.
-                </Text>
+                {chartLoading ? (
+                  <View className="items-center py-10">
+                    <ActivityIndicator color="#287A48" />
+                    <Text className="mt-2 text-xs text-gray-400">
+                      Memuat grafik...
+                    </Text>
+                  </View>
+                ) : chartError !== '' ? (
+                  <Text className="py-8 text-center text-sm text-red-500">
+                    {chartError}
+                  </Text>
+                ) : chartData.length > 0 ? (
+                  <>
+                    <View className="mt-5 flex-row items-end">
+                      <ScrollView
+                        horizontal
+                        showsHorizontalScrollIndicator={false}
+                      >
+                        {(() => {
+                          const maxValue = Math.max(
+                            ...chartData.map((item) => item.value),
+                            1
+                          );
+
+                          return chartData.map((item, index) => {
+                            const barHeight = Math.max(
+                              (item.value / maxValue) * 125,
+                              4
+                            );
+                            const hour = item.time.slice(11, 16);
+
+                            return (
+                              <View
+                                key={`${item.time}-${index}`}
+                                className="mr-2 w-9 items-center"
+                              >
+                                <Text className="mb-2 text-[9px] text-gray-500">
+                                  {index % 3 === 0
+                                    ? item.value.toFixed(0)
+                                    : ''}
+                                </Text>
+
+                                <View
+                                  className="w-5 justify-end overflow-hidden rounded-t-md bg-[#EAF3EC]"
+                                  style={{ height: 130 }}
+                                >
+                                  <View
+                                    className="w-full rounded-t-md bg-[#287A48]"
+                                    style={{ height: barHeight }}
+                                  />
+                                </View>
+
+                                <Text className="mt-2 text-[9px] text-gray-400">
+                                  {index % 3 === 0 ? hour : ''}
+                                </Text>
+                              </View>
+                            );
+                          });
+                        })()}
+                      </ScrollView>
+                    </View>
+
+                    <View className="mt-4 rounded-xl bg-[#EAF3EC] p-3">
+                      <Text className="text-xs text-[#496352]">
+                        Rata-rata PM2.5:{' '}
+                        <Text className="font-bold">
+                          {(
+                            chartData.reduce(
+                              (total, item) => total + item.value,
+                              0
+                            ) / chartData.length
+                          ).toFixed(1)}{' '}
+                          µg/m³
+                        </Text>
+                      </Text>
+                    </View>
+
+                    <Text className="mt-3 text-center text-[10px] text-gray-400">
+                      Data historis per jam dari Open-Meteo.
+                    </Text>
+                  </>
+                ) : (
+                  <Text className="py-8 text-center text-sm text-gray-400">
+                    Belum ada data grafik.
+                  </Text>
+                )}
               </View>
             </View>
 
