@@ -1,3 +1,4 @@
+
 {
   "expo": {
     "name": "Hybrid-app",
@@ -23,7 +24,13 @@
       "bundler": "metro"
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "NapasAI membutuhkan lokasi untuk menampilkan kualitas udara di sekitar Anda."
+        }
+      ]
     ]
   }
 }
