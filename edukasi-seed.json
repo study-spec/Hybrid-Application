@@ -1,0 +1,151 @@
+{
+  "articles": [
+    {
+      "title": "Bahaya Asap Karhutla bagi Kesehatan Pernapasan",
+      "description": "Kenali dampak paparan asap kebakaran hutan terhadap paru-paru dan saluran pernapasan.",
+      "category": "Karhutla",
+      "image": "https://images.unsplash.com/photo-1511497584788-876760111969?w=900",
+      "readTime": "5 menit",
+      "content": [
+        "Asap kebakaran hutan mengandung campuran gas dan partikel halus yang dapat masuk ke saluran pernapasan.",
+        "Paparan asap dapat menyebabkan iritasi tenggorokan, batuk, sesak, serta memperburuk kondisi seperti asma dan penyakit paru lainnya.",
+        "Partikel halus PM2.5 dapat masuk jauh ke dalam paru-paru. Risiko dampak kesehatan bergantung pada konsentrasi asap, durasi paparan, dan kondisi individu."
+      ],
+      "source": "WHO, informasi kualitas udara dan kesehatan."
+    },
+    {
+      "title": "Mengenal ISPA dan Gejala yang Perlu Diwaspadai",
+      "description": "Pelajari gejala infeksi saluran pernapasan akut dan kapan harus mencari pertolongan medis.",
+      "category": "ISPA",
+      "image": "https://images.unsplash.com/photo-1584515933487-779824d29309?w=900",
+      "readTime": "4 menit",
+      "content": [
+        "ISPA adalah kelompok infeksi yang menyerang saluran pernapasan. Penyebabnya dapat berupa virus maupun bakteri tertentu.",
+        "Gejala yang dapat muncul antara lain batuk, pilek, sakit tenggorokan, demam, dan pada kondisi tertentu sesak napas.",
+        "Paparan asap bukan berarti seseorang pasti terkena ISPA. Namun, asap dapat mengiritasi saluran pernapasan dan memperburuk penyakit pernapasan yang sudah ada."
+      ],
+      "source": "Kementerian Kesehatan RI dan WHO."
+    },
+    {
+      "title": "Penggunaan Obat yang Tepat untuk Gangguan Pernapasan",
+      "description": "Kenali perbedaan obat pereda gejala, antibiotik, dan pentingnya konsultasi medis.",
+      "category": "Obat-obatan",
+      "image": "https://images.unsplash.com/photo-1584308666744-24d5c474f2ae?w=900",
+      "readTime": "6 menit",
+      "content": [
+        "Tidak semua gangguan pernapasan membutuhkan antibiotik. Jenis pengobatan bergantung pada penyebab dan hasil pemeriksaan.",
+        "Antibiotik digunakan untuk infeksi bakteri tertentu, bukan untuk mengatasi infeksi virus atau iritasi akibat asap.",
+        "Hindari menggunakan obat resep milik orang lain atau mengonsumsi antibiotik tanpa petunjuk tenaga medis."
+      ],
+      "source": "WHO, informasi penggunaan antibiotik yang bijak."
+    },
+    {
+      "title": "Mata Merah dan Iritasi Akibat Paparan Asap",
+      "description": "Mengapa asap dapat membuat mata terasa perih, gatal, dan berair?",
+      "category": "Kesehatan Mata",
+      "image": "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=900",
+      "readTime": "3 menit",
+      "content": [
+        "Partikel dan zat iritan dalam asap dapat mengganggu permukaan mata sehingga menimbulkan rasa perih, gatal, merah, dan berair.",
+        "Hindari mengucek mata karena dapat memperburuk iritasi. Jika menggunakan lensa kontak, lepaskan sementara ketika mata terasa terganggu.",
+        "Segera periksakan diri jika mengalami nyeri berat, gangguan penglihatan, atau pembengkakan yang signifikan."
+      ],
+      "source": "Informasi kesehatan mata dan paparan polutan udara."
+    }
+  ],
+  "factChecks": [
+    {
+      "title": "Masker kain sudah cukup untuk melindungi diri dari semua partikel asap karhutla.",
+      "category": "Karhutla",
+      "status": "Menyesatkan",
+      "date": "Contoh pemeriksaan",
+      "summary": "Masker kain biasa tidak dirancang untuk menyaring partikel halus secara andal.",
+      "explanation": "Masker respirator seperti N95 yang terpasang dengan rapat dapat membantu menyaring partikel halus di udara. Namun, masker tersebut tidak melindungi dari semua gas dan zat kimia dalam asap.",
+      "impact": [
+        "Partikel halus dapat masuk ke saluran pernapasan.",
+        "Paparan asap dapat memperburuk asma dan penyakit paru.",
+        "Perlindungan masker bergantung pada jenis dan kerapatan pemakaian."
+      ],
+      "solution": [
+        "Kurangi aktivitas di luar ruangan ketika kualitas udara buruk.",
+        "Gunakan respirator N95 yang pas jika harus berada di area berasap.",
+        "Cari ruangan dengan udara yang lebih bersih."
+      ],
+      "source": [
+        "US EPA – Wildfire Smoke and Your Health",
+        "CDC – Wildfire Smoke"
+      ],
+      "doctor": "Perlindungan pernapasan tidak cukup hanya dengan memakai masker apa pun. Jenis masker dan cara pemakaian sangat penting. Jika mengalami batuk atau sesak setelah terpapar asap, lakukan pemeriksaan medis."
+    },
+    {
+      "title": "Mengonsumsi antibiotik dapat menyembuhkan iritasi pernapasan akibat asap.",
+      "category": "Obat-obatan",
+      "status": "Menyesatkan",
+      "date": "Contoh pemeriksaan",
+      "summary": "Antibiotik tidak digunakan untuk mengatasi iritasi akibat paparan asap.",
+      "explanation": "Antibiotik bekerja melawan bakteri tertentu. Iritasi saluran pernapasan akibat asap bukanlah infeksi bakteri. Penggunaan antibiotik tanpa indikasi juga berisiko menyebabkan efek samping dan resistansi antibiotik.",
+      "impact": [
+        "Penggunaan yang tidak tepat dapat menyebabkan efek samping.",
+        "Dapat meningkatkan risiko resistansi antibiotik.",
+        "Penanganan yang tidak sesuai dapat menunda pemeriksaan penyebab gejala."
+      ],
+      "solution": [
+        "Jangan mengonsumsi antibiotik tanpa resep atau indikasi medis.",
+        "Hindari paparan asap dan cari udara yang lebih bersih.",
+        "Konsultasikan gejala yang menetap atau semakin berat kepada dokter."
+      ],
+      "source": [
+        "WHO – Antimicrobial Resistance",
+        "Kementerian Kesehatan RI – Penggunaan Antibiotik"
+      ],
+      "doctor": "Tidak semua batuk dan gangguan pernapasan membutuhkan antibiotik. Dokter perlu menentukan penyebab keluhan sebelum memberikan terapi yang sesuai."
+    },
+    {
+      "title": "Paparan asap kebakaran dapat menyebabkan mata terasa perih dan berair.",
+      "category": "Kesehatan Mata",
+      "status": "Didukung Bukti",
+      "date": "Contoh pemeriksaan",
+      "summary": "Asap mengandung zat iritan yang dapat mengganggu permukaan mata.",
+      "explanation": "Paparan asap dan partikel polutan dapat menimbulkan iritasi mata. Gejala yang mungkin muncul antara lain mata merah, terasa perih, gatal, dan berair.",
+      "impact": [
+        "Mata terasa kering atau perih.",
+        "Mata menjadi merah dan berair.",
+        "Iritasi dapat bertambah jika mata terus digosok."
+      ],
+      "solution": [
+        "Hindari area yang terpapar asap.",
+        "Jangan mengucek mata.",
+        "Bilas dengan air bersih atau larutan saline steril jika diperlukan.",
+        "Cari pertolongan medis jika nyeri berat atau penglihatan terganggu."
+      ],
+      "source": [
+        "US EPA – Wildfire Smoke and Your Health",
+        "Informasi kesehatan mata terkait polusi udara"
+      ],
+      "doctor": "Jika mata terasa perih akibat asap, langkah awal adalah menjauh dari sumber paparan dan tidak mengucek mata. Apabila muncul nyeri berat, gangguan penglihatan, atau bengkak signifikan, segera periksakan diri."
+    },
+    {
+      "title": "Semua orang yang menghirup asap kebakaran pasti mengalami ISPA.",
+      "category": "ISPA",
+      "status": "Hoax",
+      "date": "Contoh pemeriksaan",
+      "summary": "Paparan asap tidak otomatis menyebabkan infeksi saluran pernapasan.",
+      "explanation": "ISPA merupakan infeksi yang umumnya disebabkan oleh virus atau bakteri tertentu. Asap dapat menyebabkan iritasi dan memperburuk gangguan pernapasan, tetapi tidak berarti setiap orang yang menghirupnya pasti mengalami ISPA.",
+      "impact": [
+        "Paparan asap dapat memicu batuk dan iritasi.",
+        "Penderita asma dapat mengalami gejala yang memburuk.",
+        "Risiko dampak kesehatan berbeda pada setiap orang."
+      ],
+      "solution": [
+        "Kurangi paparan asap.",
+        "Pantau gejala pernapasan.",
+        "Periksakan diri jika keluhan menetap atau memburuk."
+      ],
+      "source": [
+        "WHO – Air Pollution and Health",
+        "CDC – Respiratory Infections"
+      ],
+      "doctor": "Paparan asap dan ISPA adalah dua hal yang berbeda. Asap dapat mengiritasi saluran pernapasan, sedangkan ISPA merupakan infeksi. Pemeriksaan dibutuhkan untuk mengetahui penyebab keluhan."
+    }
+  ]
+}
